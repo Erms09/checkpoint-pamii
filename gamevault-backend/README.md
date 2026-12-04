@@ -2,86 +2,61 @@
 
 Backend em **Node.js + Express + Supabase** para o aplicativo React Native/Expo.
 
-## 1. O que está incluído
+## Integração Supabase
 
-- Cadastro e login pelo Supabase Auth.
-- Perfil do usuário.
-- Pesquisa de jogos na RAWG (chave protegida no servidor).
-- Biblioteca: listar, adicionar, editar, remover e sincronizar.
-- Empréstimos: criar, listar, devolver e identificar atrasos.
-- Social: procurar usuários, seguir/deixar de seguir, feed, perfil e comparação.
-- Estatísticas.
-- Consulta de preços pela SerpApi (opcional).
-- Validação dos dados e autenticação Bearer.
+Este repositório já está associado ao projeto **checkpoint-pamii**:
 
-## 2. Configurar o Supabase
+- Project URL: `https://dvmguwiyrfybnkkbdumo.supabase.co`
+- O schema esperado contém `profiles`, `games`, `user_games`, `loans` e `follows`.
+- O backend usa Supabase Auth para cadastro/login e o banco para biblioteca, empréstimos, perfis sociais e estatísticas.
 
-1. Crie um projeto em https://supabase.com/.
-2. Abra **SQL Editor**.
-3. Execute todo o arquivo `supabase/schema.sql`.
-4. Em **Project Settings > API**, copie:
-   - Project URL
-   - anon/public key
-   - service_role key (secret)
+### Configurar as chaves
 
-A `service_role` só pode ficar no servidor. Nunca coloque essa chave no aplicativo React Native nem envie para o GitHub.
+1. Copie `.env.example` para `.env`.
+2. A URL e a publishable key do projeto já estão preenchidas no exemplo.
+3. No Supabase, abra **Project Settings > API Keys** e crie uma **Secret API key** para este backend.
+4. Coloque essa chave somente em `SUPABASE_SECRET_KEY` no ambiente do servidor.
+5. Preencha `RAWG_API_KEY` para habilitar pesquisa e sincronização de jogos pela RAWG. `SERPAPI_KEY` é opcional.
 
-## 3. Configurar o backend
+A Secret API key (ou a antiga `service_role`) ignora RLS. Ela é necessária neste desenho porque as consultas ao banco são executadas pelo servidor depois que o middleware valida o token Bearer do usuário. **Nunca** coloque essa chave no app mobile, no GitHub, em logs ou em mensagens. O backend também aceita `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_ANON_KEY` para compatibilidade com ambientes antigos.
+
+As tabelas mantêm RLS habilitado e não têm políticas públicas: o app mobile deve chamar a API Express, não consultar essas tabelas diretamente com a publishable key.
+
+## Instalar e executar
 
 Na pasta `gamevault-backend`:
 
 ```bash
 npm install
-```
-
-Copie `.env.example` para `.env` e preencha:
-
-```env
-PORT=3333
-CORS_ORIGIN=*
-SUPABASE_URL=https://SEU-PROJETO.supabase.co
-SUPABASE_ANON_KEY=SUA_CHAVE_ANON
-SUPABASE_SERVICE_ROLE_KEY=SUA_CHAVE_SERVICE_ROLE
-RAWG_API_KEY=SUA_CHAVE_RAWG
-SERPAPI_KEY=
-```
-
-Para desenvolvimento local:
-
-```bash
+cp .env.example .env
+# Edite .env e informe SUPABASE_SECRET_KEY e RAWG_API_KEY
 npm run dev
 ```
 
 API: `http://localhost:3333`
 Teste: `http://localhost:3333/health`
 
-## 4. Configuração do app
+Para produção, configure as mesmas variáveis no serviço de hospedagem e restrinja `CORS_ORIGIN` aos domínios necessários.
 
-No `App.js`, altere:
+## Configuração do aplicativo
 
-```js
-const API_URL = '';
-```
-
-para o endereço do backend, por exemplo:
+No `App.js`, defina `API_URL` com o endereço do backend, por exemplo:
 
 ```js
 const API_URL = 'http://SEU_IP_LOCAL:3333';
 ```
 
-Em celular físico, use o IP local do computador na mesma rede Wi-Fi, não `localhost`.
-No emulador Android, normalmente use `http://10.0.2.2:3333`.
-O app atual já envia o login como `application/x-www-form-urlencoded` e o cadastro em JSON; as rotas são compatíveis com esses formatos.
+Em celular físico, use o IP local do computador na mesma rede Wi-Fi, não `localhost`. No emulador Android, normalmente use `http://10.0.2.2:3333`.
 
-## 5. Cadastro e confirmação de e-mail
+O app deve enviar o token recebido no login/cadastro no cabeçalho:
 
-O Supabase pode exigir confirmação de e-mail. Para testes escolares, se quiser receber o token imediatamente após o cadastro, desative temporariamente **Authentication > Providers > Email > Confirm email** no painel do Supabase. Em produção, mantenha a confirmação ativada e implemente o fluxo de confirmação.
+```
+Authorization: Bearer SEU_ACCESS_TOKEN
+```
 
-## 6. Rotas
+## Rotas
 
-Todas as rotas abaixo, exceto `/health` e `/auth/register` e `/auth/login`, exigem:
-
-`Authorization: Bearer SEU_ACCESS_TOKEN`
+Todas as rotas abaixo, exceto `/health`, `/auth/register` e `/auth/login`, exigem autenticação Bearer.
 
 | Método | Rota | Função |
 |---|---|---|
@@ -90,29 +65,26 @@ Todas as rotas abaixo, exceto `/health` e `/auth/register` e `/auth/login`, exig
 | POST | `/auth/login` | Login |
 | GET | `/auth/me` | Perfil autenticado |
 | GET | `/games/search?q=zelda` | Pesquisar RAWG |
-| GET | `/library` | Listar biblioteca |
-| GET | `/library?status=playing` | Filtrar por status |
-| POST | `/library` | Adicionar jogo por RAWG ID |
-| PATCH | `/library/:rawg_id` | Atualizar jogo |
-| DELETE | `/library/:rawg_id` | Remover jogo |
+| GET/POST | `/library` | Listar/adicionar jogos |
+| PATCH/DELETE | `/library/:rawg_id` | Atualizar/remover jogo |
 | POST | `/library/sync` | Sincronizar biblioteca local |
-| GET | `/loans` | Listar empréstimos |
-| GET | `/loans?active=true` | Somente ativos |
-| POST | `/loans` | Registrar empréstimo |
+| GET/POST | `/loans` | Listar/criar empréstimos |
 | POST | `/loans/:loan_id/return` | Registrar devolução |
 | GET | `/users/search?q=nome` | Buscar usuários |
 | GET | `/users/:username` | Perfil social |
-| POST | `/follow/:username` | Seguir |
-| DELETE | `/follow/:username` | Deixar de seguir |
+| POST/DELETE | `/follow/:username` | Seguir/deixar de seguir |
 | GET | `/feed` | Feed |
 | GET | `/compare/:username` | Comparar bibliotecas |
 | GET | `/prices?title=elden%20ring` | Consultar preços |
 | GET | `/stats` | Estatísticas |
 
-## 7. Observações importantes
+## Banco e migrações
+
+O arquivo `supabase/schema.sql` documenta o schema completo para instalações novas. Migrações incrementais ficam em `supabase/migrations/`. A migração `20261204001845_harden_backend_integration.sql` já foi aplicada ao projeto Supabase checkpoint-pamii para restringir a execução das funções internas, fixar o `search_path` e indexar as chaves estrangeiras usadas pelo backend.
+
+## Observações
 
 - A RAWG exige uma chave de API. Cadastre em https://rawg.io/apidocs.
 - A SerpApi é opcional e só é necessária para `/prices`.
-- O endpoint `/library/sync` é compatível com a sincronização atual do App.js. Ele recebe os dados do app e grava/atualiza os jogos na nuvem.
+- O endpoint `/library/sync` recebe os dados do app e grava/atualiza os jogos na nuvem.
 - As notificações de lembrete existentes no app são locais do dispositivo; não dependem de push notification no backend.
-- Esta é uma base funcional para desenvolvimento e testes. Antes de publicar, configure CORS para os domínios necessários, políticas de privacidade, limites de requisição, logs e fluxo de recuperação/confirmação de conta.

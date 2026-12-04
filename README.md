@@ -1,31 +1,11 @@
-# GamerLife
+# Checkpoint / GameVault
 
-App de gerenciamento da vida gamer: biblioteca de jogos, lista de desejos, empréstimos, estatísticas e recursos sociais.
+Projeto de gerenciamento da vida gamer: biblioteca de jogos, lista de desejos, empréstimos, estatísticas e recursos sociais.
 
-```text
-gamerlife/
-├── backend/   API em FastAPI (Docker + PostgreSQL) — veja backend/README.md
-└── app/       Aplicativo mobile em React Native / Expo (App.js)
-```
+## Backend
 
-## Como rodar
+A API fica em [gamevault-backend](./gamevault-backend/) e utiliza **Node.js, Express e Supabase**.
 
-**Backend**
-```bash
-cd backend
-cp .env.example .env     # preencha SECRET_KEY e RAWG_KEY
-docker compose up --build
-```
+Consulte o [guia de configuração do backend](./gamevault-backend/README.md) para conectar o projeto Supabase `checkpoint-pamii`, configurar as variáveis de ambiente e executar a API.
 
-**App**
-```bash
-cd app
-npm install
-npx expo start
-```
-No topo do `App.js`, defina `RAWG_KEY` (modo demonstração se vazio) e `API_URL` com o endereço do backend (vazio = modo local, dados só no celular).
-
-## Observações
-- O servidor busca título, capa e plataformas na RAWG pelo `rawg_id`, então o backend precisa da `RAWG_KEY` para sincronizar.
-- `is_owned` separa "tenho o jogo" de "está na lista de desejos"; o app permite filtrar e alterar isso.
-- Se você já tinha um banco criado antes do `is_owned`, rode `backend/migrations/001_add_is_owned.sql`.
+> A chave secreta do Supabase deve existir somente no ambiente privado do servidor. Nunca a envie para o GitHub nem para o aplicativo mobile.

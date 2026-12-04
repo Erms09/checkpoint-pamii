@@ -1,4 +1,4 @@
--- GAMEVAULT: execute este arquivo no SQL Editor do Supabase.
+-- GAMEVAULT: schema esperado pelo backend.
 -- A senha dos usuários fica no Supabase Auth; nunca armazene senha nesta tabela.
 
 create extension if not exists pgcrypto;
@@ -60,14 +60,19 @@ create table if not exists public.follows (
 
 create index if not exists user_games_user_id_idx on public.user_games(user_id);
 create index if not exists user_games_status_idx on public.user_games(status);
+create index if not exists user_games_game_id_idx on public.user_games(game_id);
 create index if not exists loans_user_id_idx on public.loans(user_id);
+create index if not exists loans_game_id_idx on public.loans(game_id);
 create index if not exists follows_follower_idx on public.follows(follower_id);
 create index if not exists follows_followed_idx on public.follows(followed_id);
 
 create or replace function public.set_updated_at()
-returns trigger language plpgsql as $$
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
 begin
-  new.updated_at = now();
+  new.updated_at = pg_catalog.now();
   return new;
 end;
 $$;
@@ -76,14 +81,18 @@ drop trigger if exists user_games_updated_at on public.user_games;
 create trigger user_games_updated_at before update on public.user_games
 for each row execute function public.set_updated_at();
 
--- Cria/atualiza o perfil automaticamente quando o Supabase Auth cria um usuário.
+-- Trigger function: not an RPC endpoint. Keep EXECUTE unavailable to API roles.
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
 begin
   insert into public.profiles (id, username, email)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data->>'username', split_part(new.email, '@', 1)),
+    coalesce(new.raw_user_meta_data->>'username', pg_catalog.split_part(new.email, '@', 1)),
     new.email
   )
   on conflict (id) do update set email = excluded.email;
@@ -96,8 +105,11 @@ create trigger on_auth_user_created
 after insert on auth.users
 for each row execute procedure public.handle_new_user();
 
--- A API usa a chave SERVICE_ROLE somente no servidor e valida o JWT antes de cada rota.
--- Bloqueamos acesso público direto às tabelas; não coloque service role no app.
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
+
+-- RLS stays enabled. The API accesses data only from the trusted backend
+-- with SUPABASE_SECRET_KEY after validating each user's Supabase Auth token.
 alter table public.profiles enable row level security;
 alter table public.games enable row level security;
 alter table public.user_games enable row level security;
