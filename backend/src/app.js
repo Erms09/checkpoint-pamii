@@ -1,3 +1,5 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import { config } from "./config.js";
@@ -17,6 +19,13 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: false }));
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "GameVault API" }));
+
+// Frontend (SavePoint) servido pelo próprio backend: abra http://localhost:3333
+// e o app usa a API na mesma origem, sem CORS. Deve vir antes das rotas
+// autenticadas montadas em "/" (social).
+const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../frontend");
+app.use(express.static(frontendDir));
+
 app.use("/auth", authRoutes);
 app.get("/me", authenticate, async (req, res, next) => {
   try {

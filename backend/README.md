@@ -12,10 +12,9 @@ Este repositório já está associado ao projeto **checkpoint-pamii**:
 
 ### Configurar as chaves
 
-1. Copie `.env.example` para `.env`.
-2. A URL e a publishable key do projeto já estão preenchidas no exemplo.
-3. No Supabase, abra **Project Settings > API Keys** e crie uma **Secret API key** para este backend.
-4. Coloque essa chave somente em `SUPABASE_SECRET_KEY` no ambiente do servidor.
+1. Copie `.env.example` para `.env` (a URL do projeto já vem preenchida).
+2. No Supabase, abra **Project Settings > API Keys**, copie a **Publishable key** para `SUPABASE_PUBLISHABLE_KEY` e crie uma **Secret API key** para este backend.
+3. Coloque a Secret key somente em `SUPABASE_SECRET_KEY` no ambiente do servidor.
 5. Preencha `RAWG_API_KEY` para habilitar pesquisa e sincronização de jogos pela RAWG. `SERPAPI_KEY` é opcional.
 
 A Secret API key (ou a antiga `service_role`) ignora RLS. Ela é necessária neste desenho porque as consultas ao banco são executadas pelo servidor depois que o middleware valida o token Bearer do usuário. **Nunca** coloque essa chave no app mobile, no GitHub, em logs ou em mensagens. O backend também aceita `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_ANON_KEY` para compatibilidade com ambientes antigos.
@@ -24,7 +23,7 @@ As tabelas mantêm RLS habilitado e não têm políticas públicas: o app mobile
 
 ## Instalar e executar
 
-Na pasta `gamevault-backend`:
+Na pasta `backend`:
 
 ```bash
 npm install
@@ -35,6 +34,7 @@ npm run dev
 
 API: `http://localhost:3333`
 Teste: `http://localhost:3333/health`
+Frontend: `http://localhost:3333/` (servido de `../frontend`)
 
 Para produção, configure as mesmas variáveis no serviço de hospedagem e restrinja `CORS_ORIGIN` aos domínios necessários.
 
