@@ -1,49 +1,41 @@
 # SavePoint Mobile · React Native (Expo) · TypeScript
 
-App mobile nativo do projeto **checkpoint-pamii** (https://github.com/Erms09/checkpoint-pamii),
-consumindo o backend `gamevault-backend` (Node.js + Express + Supabase).
-
-Mesmo visual do front web: temas (cor Roxo, Rosa ou Azul, e modo Escuro ou Claro), ícones, nível e XP, conquistas.
+Aplicativo mobile do projeto **checkpoint-pamii**, consumindo a API Express e o Supabase pelo backend.
 
 ## Requisitos
-- Node.js 18 ou superior
-- App **Expo Go** no celular (Play Store / App Store)
-- Computador e celular na mesma rede Wi-Fi (ou use `--tunnel`)
 
-## Como rodar
-```
+- Node.js 18 ou superior
+- Expo Go no celular (ou emulador Android / simulador iOS)
+- Para celular físico, computador e aparelho na mesma rede Wi-Fi
+
+## Instalar e executar
+
+```bash
 npm install
+cp .env.example .env
+```
+
+Edite o arquivo `.env` e configure `EXPO_PUBLIC_API_URL` com o endereço do backend:
+
+- Celular físico: `http://IP_DO_COMPUTADOR:3333`
+- Emulador Android: normalmente `http://10.0.2.2:3333`
+- Simulador iOS: normalmente `http://localhost:3333`
+
+Depois execute:
+
+```bash
 npm run typecheck
 npx expo start -c
 ```
-`npm run typecheck` verifica os tipos sem gerar arquivos.
-Escaneie o QR code com o Expo Go.
 
-## Conectar ao backend
-1. Suba o backend (`npm run dev` em `gamevault-backend`, porta 3333).
-2. No celular, descubra o IP do computador (`ipconfig`, Endereço IPv4).
-3. No app, abra **Perfil > Servidor**, informe `http://SEU_IP:3333` e toque em **Salvar e testar**.
+Escaneie o QR code com o Expo Go. O backend precisa estar iniciado em outro terminal. O endereço também pode ser alterado dentro do app em **Perfil > Servidor**.
 
-Sem o backend, o app usa o **modo local** (dados salvos no aparelho). Isso aparece no topo da aba Perfil.
+## Integração
 
-Conta de teste no modo local: `demo` / `12345678`.
+O app chama a API Express e envia o token de sessão no cabeçalho `Authorization: Bearer ...`. O backend valida a sessão com Supabase Auth e acessa o banco. A chave secreta do Supabase fica somente no servidor e nunca deve ser adicionada ao app.
 
-## Estrutura
-```
-App.tsx                 navegação (abas), tema e tela de login
-index.ts               ponto de entrada (Expo)
-src/api.ts             chamadas ao backend + modo local
-src/config.ts          endereço padrão do backend
-src/store.tsx           estado global (sessão, tema, servidor, avisos)
-src/theme.ts           paleta (cor x modo)
-src/logic.ts           XP, nível, conquistas e status
-src/icons.tsx           ícones SVG e sprite em pixel art
-src/components.tsx      componentes visuais reutilizáveis
-src/types.ts           tipos dos dados (jogo, empréstimo, estatísticas, perfil...)
-src/screens/           Auth, Home, Library, Search, Loans, Stats, Social, Profile (.tsx)
-```
+## Rotas utilizadas
 
-## Rotas do backend usadas
 | Tela | Rota |
 |---|---|
 | Login / cadastro | `POST /auth/login`, `POST /auth/register` |
@@ -53,6 +45,17 @@ src/screens/           Auth, Home, Library, Search, Loans, Stats, Social, Profil
 | Empréstimos | `GET /loans`, `POST /loans`, `POST /loans/:id/return` |
 | Social | `GET /users/search`, `GET /users/:username`, `POST`/`DELETE /follow/:username`, `GET /compare/:username` |
 
-## Observações
-- Preços dependem da SerpApi configurada no backend.
-- Em celular físico, use o IP do computador, nunca `localhost`.
+## Modo demonstração
+
+Quando a API não está disponível, o app pode usar o modo local com dados de demonstração armazenados no aparelho. Esses dados são independentes do Supabase e não são sincronizados automaticamente.
+
+## Estrutura
+
+```
+App.tsx                 navegação e sessão
+index.ts                ponto de entrada Expo
+src/api.ts              chamadas à API + modo demonstração
+src/config.ts           URL padrão da API
+src/store.tsx           estado global
+src/screens/            telas do aplicativo
+```
