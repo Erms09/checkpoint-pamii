@@ -28,14 +28,20 @@ router.post("/", async (req, res, next) => {
   try {
     const parsed = loanSchema.safeParse(req.body);
     if (!parsed.success) return res.status(422).json({ message: "Dados inválidos.", errors: parsed.error.flatten() });
-    const { data: game } = await supabaseAdmin.from("games").select("id,rawg_id,title,cover_url").eq("rawg_id", parsed.data.rawg_id).maybeSingle();
+
+    const { data: game, error: gameError } = await supabaseAdmin.from("games")
+      .select("id,rawg_id,title,cover_url").eq("rawg_id", parsed.data.rawg_id).maybeSingle();
+    if (gameError) throw gameError;
     if (!game) return res.status(404).json({ message: "Jogo não encontrado." });
-    const { data: owned } = await supabaseAdmin.from("user_games").select("id")
+
+    const { data: owned, error: ownedError } = await supabaseAdmin.from("user_games").select("id")
       .eq("user_id", req.user.id).eq("game_id", game.id).maybeSingle();
+    if (ownedError) throw ownedError;
     if (!owned) return res.status(422).json({ message: "Só é possível emprestar um jogo que esteja na sua biblioteca." });
 
-    const { data: active } = await supabaseAdmin.from("loans").select("id,borrower_name")
+    const { data: active, error: activeError } = await supabaseAdmin.from("loans").select("id,borrower_name")
       .eq("user_id", req.user.id).eq("game_id", game.id).is("returned_at", null).maybeSingle();
+    if (activeError) throw activeError;
     if (active) return res.status(409).json({ message: `Este jogo já está emprestado para ${active.borrower_name}.` });
 
     const today = new Date().toISOString().slice(0, 10);
@@ -59,7 +65,8 @@ router.post("/:loan_id/return", async (req, res, next) => {
     if (loan.returned_at) return res.status(409).json({ message: "Este empréstimo já foi devolvido." });
     const today = new Date().toISOString().slice(0, 10);
     const { data, error } = await supabaseAdmin.from("loans").update({ returned_at: today })
-      .eq("id", loan.id).select("id,borrower_name,loan_date,due_date,returned_at,game:games(rawg_id,title,cover_url)").single();
+      .eq("id", loan.id).eq("user_id", req.user.id)
+      .select("id,borrower_name,loan_date,due_date,returned_at,game:games(rawg_id,title,cover_url)").single();
     if (error) throw error;
     res.json({ id: data.id, rawg_id: data.game.rawg_id, title: data.game.title, cover_url: data.game.cover_url,
       borrower_name: data.borrower_name, loan_date: data.loan_date, due_date: data.due_date,
