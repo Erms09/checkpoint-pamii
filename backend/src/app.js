@@ -1,5 +1,3 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import { config } from "./config.js";
@@ -18,14 +16,9 @@ app.use(cors({ origin: config.corsOrigin === "*" ? true : config.corsOrigin.spli
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: false }));
 
-app.get("/health", (_req, res) => res.json({ ok: true, service: "GameVault API" }));
+app.get("/health", (_req, res) => res.json({ ok: true, service: "SavePoint API" }));
 
-// Frontend (SavePoint) servido pelo próprio backend: abra http://localhost:3333
-// e o app usa a API na mesma origem, sem CORS. Deve vir antes das rotas
-// autenticadas montadas em "/" (social).
-const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../frontend");
-app.use(express.static(frontendDir));
-
+// O aplicativo mobile Expo é executado separadamente; este servidor expõe somente a API.
 app.use("/auth", authRoutes);
 app.get("/me", authenticate, async (req, res, next) => {
   try {
@@ -35,8 +28,7 @@ app.get("/me", authenticate, async (req, res, next) => {
     res.json(data);
   } catch (error) { next(error); }
 });
-// Compatibilidade com a rota /me do backend anterior.
-app.use("/me", authRoutes);
+
 app.use("/games", gamesRoutes);
 app.use("/library", libraryRoutes);
 app.use("/loans", loansRoutes);
