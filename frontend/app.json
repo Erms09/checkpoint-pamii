@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "SavePoint",
+    "slug": "savepoint",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0a0c12",
+    "platforms": ["ios", "android"]
+  }
+}
