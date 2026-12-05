@@ -23,6 +23,12 @@ npm install
 cp .env.example .env
 ```
 
+No Windows PowerShell, se preferir copiar o arquivo de exemplo:
+
+```powershell
+Copy-Item .env.example .env
+```
+
 Preencha no arquivo `.env`:
 
 - `SUPABASE_PUBLISHABLE_KEY`: chave publishable do projeto.
@@ -38,10 +44,30 @@ Inicie a API:
 npm run dev
 ```
 
-- API: `http://localhost:3333`
-- Health check: `http://localhost:3333/health`
+O servidor escuta em `0.0.0.0` por padrão, permitindo conexões de outros dispositivos na rede local.
 
-Este servidor expõe a API. O aplicativo Expo é executado separadamente.
+- API no próprio computador: `http://localhost:3333`
+- Health check local: `http://localhost:3333/health`
+- Health check pelo celular: `http://IP_DO_COMPUTADOR:3333/health`
+
+### Acesso pelo Android físico (Windows)
+
+1. Conecte o computador e o celular à mesma rede Wi-Fi. Redes de convidados podem bloquear a comunicação entre dispositivos.
+2. No PowerShell, execute `ipconfig` e localize o **Endereço IPv4** do adaptador Wi-Fi ativo. Use esse endereço real, não um IP de exemplo.
+3. No Chrome do Android, abra `http://SEU_IPV4:3333/health`.
+4. Se o Windows bloquear a conexão, abra o PowerShell **como Administrador** e crie uma regra de entrada para a porta TCP 3333 em redes privadas:
+
+```powershell
+New-NetFirewallRule -DisplayName "SavePoint API (TCP 3333)" -Direction Inbound -Protocol TCP -LocalPort 3333 -Action Allow -Profile Private
+```
+
+Use essa regra apenas em uma rede privada confiável. Para removê-la depois:
+
+```powershell
+Remove-NetFirewallRule -DisplayName "SavePoint API (TCP 3333)"
+```
+
+Se ainda não conectar, confira se o perfil da Wi-Fi está como **Privado** nas configurações de rede do Windows e se o roteador não tem isolamento de clientes/AP isolation ativado. Não exponha a porta diretamente à internet.
 
 ## Configurar o aplicativo mobile
 
@@ -51,6 +77,8 @@ Em outro terminal, na pasta `frontend`:
 npm install
 cp .env.example .env
 ```
+
+No Windows PowerShell, use `Copy-Item .env.example .env` no lugar do comando `cp`, se necessário.
 
 Edite `.env` e configure `EXPO_PUBLIC_API_URL`:
 
@@ -65,7 +93,7 @@ npm run typecheck
 npx expo start -c
 ```
 
-Também é possível alterar o endereço da API em **Perfil > Servidor**. Não use `localhost` no celular físico, pois ele apontaria para o próprio aparelho.
+Reinicie o Expo sempre que alterar o arquivo `.env`. Também é possível alterar o endereço da API em **Perfil > Servidor**. Não use `localhost` no celular físico, pois ele apontaria para o próprio aparelho.
 
 ## Rotas
 
