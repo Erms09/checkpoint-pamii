@@ -1,3 +1,7 @@
-// Endereço padrão do backend. No celular use o IP do computador (ipconfig).
-// Pode ser trocado depois em Perfil > Servidor.
-export const API_URL: string = 'http://192.168.0.218:3333';
+// Configure EXPO_PUBLIC_API_URL no .env para cada ambiente.
+// Em celular físico, use o IP da máquina que executa o backend.
+const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+
+export const API_URL: string = (
+  configuredUrl || "http://192.168.0.218:3333"
+).replace(/\/$/, "");
