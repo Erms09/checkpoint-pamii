@@ -8,15 +8,36 @@ import { PixelSword } from '../icons';
 type Mode = 'login' | 'register';
 
 export default function Auth() {
-  const { theme, login, apiUrl, saveApiUrl } = useApp();
+  const { theme, login } = useApp();
   const [mode, setMode] = useState<Mode>('login');
   const [username, setUsername] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
-  const [server, setServer] = useState<string>(apiUrl);
   const [busy, setBusy] = useState<boolean>(false);
 
   const submit = async (): Promise<void> => {
+    if (busy) return;
+
+    if (mode === 'register') {
+      const normalizedEmail = email.trim();
+      if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        Alert.alert('E-mail inválido', 'Digite um endereço de e-mail válido.');
+        return;
+      }
+      if (normalizedEmail.length > 254) {
+        Alert.alert('E-mail muito longo', 'O endereço de e-mail deve ter no máximo 254 caracteres.');
+        return;
+      }
+      if (username.trim().length < 3) {
+        Alert.alert('Usuário inválido', 'O nome de usuário precisa ter pelo menos 3 caracteres.');
+        return;
+      }
+      if (password.length < 8) {
+        Alert.alert('Senha muito curta', 'A senha precisa ter pelo menos 8 caracteres.');
+        return;
+      }
+    }
+
     setBusy(true);
     try {
       if (mode === 'login') {
@@ -24,9 +45,16 @@ export default function Auth() {
         if (d.access_token) await login(d.access_token);
       } else {
         const d = await api.register({ username: username.trim(), email: email.trim(), password });
-        if (d.access_token) await login(d.access_token);
-        else {
-          Alert.alert('Conta criada', d.message ?? 'Confirme seu e-mail e depois faça login.');
+        if (d.access_token) {
+          await login(d.access_token);
+        } else if (d.requires_email_confirmation) {
+          Alert.alert(
+            'Confirme seu e-mail',
+            'Sua conta foi criada. Abra o e-mail enviado pelo SavePoint e confirme o endereço. Depois, volte aqui e entre com seu usuário e senha.'
+          );
+          setMode('login');
+        } else {
+          Alert.alert('Conta criada', d.message ?? 'Sua conta foi criada. Agora você já pode entrar.');
           setMode('login');
         }
       }
@@ -47,15 +75,38 @@ export default function Auth() {
         <Text style={{ color: theme.muted, marginTop: 4 }}>Seu save point da vida gamer</Text>
       </View>
       <Panel>
-        <Field label={mode === 'login' ? 'Usuário ou e-mail' : 'Usuário'} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
-        {mode === 'register' ? <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" /> : null}
-        <Field label="Senha (mínimo 8 caracteres)" value={password} onChangeText={setPassword} secureTextEntry />
+        <Field
+          label={mode === 'login' ? 'Usuário ou e-mail' : 'Usuário'}
+          value={username}
+          onChangeText={setUsername}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="next"
+        />
+        {mode === 'register' ? (
+          <Field
+            label="E-mail"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+            maxLength={254}
+          />
+        ) : null}
+        <Field
+          label="Senha (mínimo 8 caracteres)"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="done"
+        />
         <Btn title={busy ? 'Aguarde...' : mode === 'login' ? 'Entrar' : 'Criar conta'} onPress={submit} disabled={busy} style={{ marginTop: 4 }} />
         <Btn title={mode === 'login' ? 'Novo jogador? Criar conta' : 'Já tenho conta'} variant="ghost" onPress={() => setMode(mode === 'login' ? 'register' : 'login')} style={{ marginTop: 10 }} />
-      </Panel>
-      <Panel style={{ marginTop: 16 }}>
-        <Field label="Endereço do servidor" value={server} onChangeText={setServer} autoCapitalize="none" autoCorrect={false} />
-        <Btn title="Salvar servidor" variant="ghost" small onPress={() => saveApiUrl(server)} />
       </Panel>
     </ScrollView>
   );
