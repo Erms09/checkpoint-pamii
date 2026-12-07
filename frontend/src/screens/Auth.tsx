@@ -70,7 +70,7 @@ export default function Auth() {
       <View style={{ alignItems: 'center', marginBottom: 24 }}>
         <PixelSword size={64} />
         <Text style={{ color: theme.text, fontSize: 30, fontWeight: '800', marginTop: 12 }}>
-          Game<Text style={{ color: theme.accent2 }}>Life</Text>
+          Save<Text style={{ color: theme.accent2 }}>Point</Text>
         </Text>
         <Text style={{ color: theme.muted, marginTop: 4 }}>Seu save point da vida gamer</Text>
       </View>
